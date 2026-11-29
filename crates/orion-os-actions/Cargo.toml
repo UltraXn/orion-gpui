@@ -1,0 +1,25 @@
+[package]
+name = "orion-os-actions"
+version = "0.1.0"
+edition = "2024"
+description = "Microsoft UFO-inspired Windows OS Manipulation and Fail-Closed Guardrails for Orion"
+
+[dependencies]
+orion-protocol = { path = "../orion-protocol" }
+orion-os-uia = { path = "../orion-os-uia" }
+getrandom = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[dev-dependencies]
+proptest.workspace = true

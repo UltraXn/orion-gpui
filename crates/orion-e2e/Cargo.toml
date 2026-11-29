@@ -1,0 +1,26 @@
+[package]
+name = "orion-e2e"
+version = "0.1.0"
+edition = "2024"
+description = "End-to-end integration test suite and mocks for Orion GPUI desktop client"
+
+[dependencies]
+orion-protocol = { path = "../orion-protocol" }
+orion-state = { path = "../orion-state" }
+orion-net-ws = { path = "../orion-net-ws" }
+orion-net-http = { path = "../orion-net-http" }
+orion-audio-out = { path = "../orion-audio-out" }
+
+tokio = { version = "1.40", features = ["full", "test-util"] }
+tokio-tungstenite = "0.26"
+tokio-util = "0.7"
+futures-util = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+url = "2.5"
+parking_lot = "0.12"
+
+[dev-dependencies]
+tokio = { version = "1.40", features = ["full", "test-util"] }

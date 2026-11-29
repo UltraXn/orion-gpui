@@ -1,0 +1,90 @@
+# ==============================================================================
+# HISTORICAL PROPOSAL (2026-11-13) — NOT the live manifest.
+# The live workspace is clients/orion-gpui/Cargo.toml. Do not copy this file over it
+# (Zero Blind Overwrites, AGENTS.md); edit the root manifest instead.
+#
+# Orion GPUI Root Workspace Cargo Manifest (Proposed Integrated Workspace)
+# Target File: clients/orion-gpui/Cargo.toml
+# Author: Agent 20/20 (Integration Sub-agent)
+# Standard: edition = "2024", resolver = "2", gpui = "0.2.2"
+# ==============================================================================
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/orion-app",
+    "crates/orion-audio-dsp",
+    "crates/orion-audio-in",
+    "crates/orion-audio-out",
+    "crates/orion-config",
+    "crates/orion-e2e",
+    "crates/orion-hud-mood",
+    "crates/orion-hud-telemetry",
+    "crates/orion-hud-tools",
+    "crates/orion-hud-waveform",
+    "crates/orion-hw-probe",
+    "crates/orion-mcp-host",
+    "crates/orion-net-http",
+    "crates/orion-net-ws",
+    "crates/orion-os-actions",
+    "crates/orion-os-uia",
+    "crates/orion-protocol",
+    "crates/orion-smoke",
+    "crates/orion-state",
+    "crates/orion-theme",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Nero <creator@orionxn>"]
+license = "MIT OR Apache-2.0"
+# (repository URL removed: the repo is local git without a remote)
+
+[workspace.dependencies]
+# ------------------------------------------------------------------------------
+# Internal Orion Workspace Crates (Path references)
+# ------------------------------------------------------------------------------
+orion-protocol = { path = "crates/orion-protocol" }
+orion-config = { path = "crates/orion-config" }
+orion-theme = { path = "crates/orion-theme" }
+orion-state = { path = "crates/orion-state" }
+orion-audio-dsp = { path = "crates/orion-audio-dsp" }
+orion-audio-in = { path = "crates/orion-audio-in" }
+orion-audio-out = { path = "crates/orion-audio-out" }
+orion-hw-probe = { path = "crates/orion-hw-probe" }
+orion-net-ws = { path = "crates/orion-net-ws" }
+orion-net-http = { path = "crates/orion-net-http" }
+orion-os-uia = { path = "crates/orion-os-uia" }
+orion-os-actions = { path = "crates/orion-os-actions" }
+orion-mcp-host = { path = "crates/orion-mcp-host" }
+orion-hud-waveform = { path = "crates/orion-hud-waveform" }
+orion-hud-telemetry = { path = "crates/orion-hud-telemetry" }
+orion-hud-mood = { path = "crates/orion-hud-mood" }
+orion-hud-tools = { path = "crates/orion-hud-tools" }
+orion-smoke = { path = "crates/orion-smoke" }
+orion-app = { path = "crates/orion-app" }
+orion-e2e = { path = "crates/orion-e2e" }
+
+# ------------------------------------------------------------------------------
+# Unified External Dependencies
+# ------------------------------------------------------------------------------
+gpui = "0.2.2"
+tokio = { version = "1.43", features = ["full"] }
+tokio-util = "0.7"
+tokio-tungstenite = "0.26"
+futures-util = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+cpal = "0.18"
+parking_lot = "0.12"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+url = "2.5"
+async-channel = "2"
+clap = { version = "4", features = ["derive"] }
+windows = "0.62.2"
+uiautomation = "0.25.1"

@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrionXn · Notificaciones Nativas Windows (Estilo Steam / Discord)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg-desk: #050508;
+  --toast-bg: #121214;
+  --toast-surface: #18181B;
+  --toast-border: #2E2E33;
+  --toast-border-accent: rgba(140, 74, 240, 0.7);
+  --fg: #ECECEE;
+  --mut: #8E8D94;
+  --dim: #55535A;
+  --v: #8C4AF0;
+  --v-glow: rgba(140, 74, 240, 0.35);
+  --ok: #3DD68C;
+  --bad: #F04E5E;
+  --warn: #F5A524;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  font: 13px/1.4 Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: "Geist Mono", monospace; font-variant-numeric: tabular-nums; }
+svg.i { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Desktop Canvas Simulator */
+.desktop-viewport {
+  width: 100%;
+  max-width: 960px;
+  min-height: 580px;
+  margin: 0 auto;
+  border-radius: 8px;
+  border: 1px solid #222;
+  background: radial-gradient(circle at 80% 20%, #150D24 0%, #060608 65%, #020202 100%);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+}
+
+/* Control bar on top */
+.sim-controls {
+  padding: 10px 16px;
+  background: rgba(10, 10, 12, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  z-index: 10;
+}
+
+.sim-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim-btn {
+  background: #18181B;
+  border: 1px solid #2E2E33;
+  color: var(--fg);
+  font: 500 11.5px Geist;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sim-btn:hover { background: #242429; border-color: var(--v); }
+.sim-btn.active { background: rgba(140, 74, 240, 0.18); border-color: var(--v); color: #C9A8FF; font-weight: 600; }
+
+/* Desktop Workspace area */
+.desktop-workspace {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-hint {
+  text-align: center;
+  color: rgba(255, 255, 255, 0.15);
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.desktop-hint svg { width: 36px; height: 36px; opacity: 0.3; }
+
+/* Windows Taskbar */
+.taskbar {
+  height: 44px;
+  background: rgba(12, 12, 14, 0.92);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  z-index: 20;
+}
+
+.taskbar-center {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.tb-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.tb-icon:hover { background: rgba(255, 255, 255, 0.06); }
+.tb-icon.active { background: rgba(255, 255, 255, 0.10); position: relative; }
+.tb-icon.active::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 14px;
+  height: 2px;
+  background: var(--v);
+  border-radius: 2px;
+}
+
+.taskbar-tray {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+/* ====================================================================
+   ORIONXN NATIVE TOAST (ESTILO STEAM / DISCORD WINDOWS OVERLAY)
+   ==================================================================== */
+.toast-anchor {
+  position: absolute;
+  right: 16px;
+  bottom: 56px; /* Justo sobre la barra de tareas */
+  z-index: 50;
+}
+
+.steam-toast {
+  width: 350px;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border-accent);
+  border-radius: 8px;
+  box-shadow: 0 20px 48px -8px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(140, 74, 240, 0.25), 0 0 24px -2px rgba(140, 74, 240, 0.35);
+  overflow: hidden;
+  animation: steamSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+@keyframes steamSlideUp {
+  0% { opacity: 0; transform: translateY(28px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.steam-toast.dismissing {
+  animation: steamFadeOut 0.22s ease forwards;
+}
+
+@keyframes steamFadeOut {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+
+/* Header de la notificación */
+.toast-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px;
+  background: rgba(24, 24, 27, 0.7);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.toast-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast-app-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.toast-app-name {
+  font: 600 12.5px Geist;
+  color: var(--fg);
+  letter-spacing: 0.02em;
+}
+
+.toast-cat-chip {
+  font: 500 10px "Geist Mono";
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(140, 74, 240, 0.15);
+  border: 1px solid rgba(140, 74, 240, 0.4);
+  color: #C9A8FF;
+}
+
+.toast-close-x {
+  background: transparent;
+  border: none;
+  color: var(--mut);
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.toast-close-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--fg); }
+
+/* Contenido Principal */
+.toast-main {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.toast-headline {
+  font: 600 13.5px Geist;
+  color: var(--fg);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.toast-headline small {
+  font: 400 11.5px "Geist Mono";
+  color: var(--mut);
+}
+
+.toast-description {
+  color: #B5B4BC;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Caja de Metadata Contextual */
+.toast-context-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  background: #0A0A0C;
+  border: 1px solid #222226;
+  border-radius: 5px;
+  font-size: 11px;
+  color: var(--mut);
+  margin-top: 2px;
+}
+
+.toast-context-pill b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* Barra de TTL (Tiempo restante) */
+.toast-ttl-track {
+  height: 2px;
+  background: #1C1C20;
+  width: 100%;
+  overflow: hidden;
+}
+
+.toast-ttl-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--v), #A877FF);
+  transition: width 1s linear;
+}
+
+/* Botones de acción rápida estilo gamer/tactical */
+.toast-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(14, 14, 16, 0.6);
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.t-btn {
+  font: 500 11.5px Geist;
+  padding: 5px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  border: 1px solid #2A2A2E;
+  background: #1A1A1E;
+  color: var(--fg);
+}
+.t-btn:hover { background: #26262B; border-color: #38383F; }
+
+.t-btn.pri {
+  background: var(--v);
+  border-color: var(--v);
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.2) inset, 0 4px 12px -2px rgba(140, 74, 240, 0.6);
+}
+.t-btn.pri:hover { background: #7C3AED; }
+
+kbd {
+  font: 500 9.5px "Geist Mono";
+  color: inherit;
+  opacity: 0.75;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 3px;
+  line-height: 13px;
+}
+</style>
+</head>
+<body>
+
+<div class="desktop-viewport">
+
+  <!-- Simulador de Disparos de Notificación para Nero -->
+  <div class="sim-controls">
+    <span class="sim-label">
+      <svg class="i" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Disparar Notificación de Windows:
+    </span>
+    <button class="sim-btn active" id="btnNotif0" onclick="triggerToast(0)">⚡ GPU Telemetry (Power Cap)</button>
+    <button class="sim-btn" id="btnNotif1" onclick="triggerToast(1)">🛡️ Computer Use (Aprobación)</button>
+    <button class="sim-btn" id="btnNotif2" onclick="triggerToast(2)">🎙️ Gemini Live (Audio Reconnect)</button>
+    <button class="sim-btn" id="btnNotif3" onclick="triggerToast(3)">☁️ Nodo OCI (Build Terminado)</button>
+  </div>
+
+  <!-- Escritorio de Windows Simulado -->
+  <div class="desktop-workspace">
+    <div class="desktop-hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+      </svg>
+      <div style="font-size:12px;letter-spacing:0.04em;">Escritorio de Windows (Segundo Monitor / Gaming)</div>
+      <div style="font-size:11px;opacity:0.6;">Las notificaciones flotan en la esquina inferior derecha sobre cualquier juego o IDE</div>
+    </div>
+  </div>
+
+  <!-- TOAST NATIVO ESTILO STEAM / DISCORD (FLOTANTE SOBRE WINDOWS) -->
+  <div class="toast-anchor" id="toastContainer">
+    <div class="steam-toast" id="steamToast">
+
+      <!-- Topbar del Toast -->
+      <div class="toast-topbar">
+        <div class="toast-brand-row">
+          <!-- Icono de App OrionXn con corte a 45° -->
+          <svg class="toast-app-icon" viewBox="0 0 32 32" fill="none">
+            <path fill="#0A0A0A" stroke="#3A3A3A" stroke-width="2" d="M7,1 L25,1 L31,7 L31,25 L25,31 L7,31 L1,25 L1,7 Z"/>
+            <path fill="#8C4AF0" d="M6,6 L11,6 L16,11 L21,6 L26,6 L19,13 L19,19 L26,26 L21,26 L16,21 L11,26 L6,26 L13,19 L13,13 Z"/>
+          </svg>
+          <span class="toast-app-name">OrionXn</span>
+          <span class="toast-cat-chip" id="toastCategory">TELEMETRÍA GPU</span>
+        </div>
+        <button class="toast-close-x" onclick="dismissToast()" title="Cerrar notificación">✕</button>
+      </div>
+
+      <!-- Cuerpo del Mensaje -->
+      <div class="toast-main">
+        <div class="toast-headline" id="toastTitle">
+          Pico de Potencia: 262 W <small>/ 270 W cap</small>
+        </div>
+        <div class="toast-description" id="toastDesc">
+          Inferencia local continua en RTX 3080 Ti con ráfagas concurrentes. Margen de fuente restante: 8 W.
+        </div>
+        <div class="toast-context-pill" id="toastContext">
+          <svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+          <span>GPU #0 · <b class="mono">68 °C</b> (Hotspot 76 °C)</span>
+          <span class="mono" style="margin-left:auto;color:#B993FF">VRAM: 10.2 GB</span>
+        </div>
+      </div>
+
+      <!-- Barra de Expiración TTL -->
+      <div class="toast-ttl-track">
+        <div class="toast-ttl-bar" id="ttlProgress" style="width: 100%;"></div>
+      </div>
+
+      <!-- Acciones Rápidas con Atajos de Teclado -->
+      <div class="toast-actions">
+        <button class="t-btn" onclick="dismissToast()">Ignorar <kbd>Esc</kbd></button>
+        <button class="t-btn pri" id="toastActionBtn" onclick="dismissToast()">Limitar a 220W <kbd>Enter</kbd></button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Barra de Tareas de Windows -->
+  <footer class="taskbar">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#00A4EF"><path d="M0 0h11v11H0zM13 0h11v11H13zM0 13h11v11H0zM13 13h11v11H13z"/></svg>
+    </div>
+
+    <!-- Iconos de apps activas -->
+    <div class="taskbar-center">
+      <div class="tb-icon">
+        <svg class="i" viewBox="0 0 24 24" style="color:#007ACC"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <div class="tb-icon">
+        <svg class="i" viewBox="0 0 24 24" style="color:#4EAA25"><path d="M4 17l6-6-6-6M12 19h8"/></svg>
+      </div>
+      <!-- Icono OrionXn activo en la barra de tareas de Windows -->
+      <div class="tb-icon active" title="OrionXn Desktop HUD Activo">
+        <svg viewBox="0 0 32 32" width="20" height="20">
+          <path fill="#0A0A0A" stroke="#3A3A3A" stroke-width="2" d="M7,1 L25,1 L31,7 L31,25 L25,31 L7,31 L1,25 L1,7 Z"/>
+          <path fill="#8C4AF0" d="M6,6 L11,6 L16,11 L21,6 L26,6 L19,13 L19,19 L26,26 L21,26 L16,21 L11,26 L6,26 L13,19 L13,13 Z"/>
+        </svg>
+      </div>
+      <div class="tb-icon">
+        <svg class="i" viewBox="0 0 24 24" style="color:#7289DA"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+      </div>
+    </div>
+
+    <!-- Bandeja del sistema (Systray) -->
+    <div class="taskbar-tray">
+      <span>ESP</span>
+      <span class="mono">05:40</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  const toastPresets = [
+    {
+      category: "TELEMETRÍA GPU",
+      title: 'Pico de Potencia: 262 W <small>/ 270 W cap</small>',
+      desc: 'Inferencia local continua en RTX 3080 Ti con ráfagas concurrentes. Margen de fuente restante: 8 W.',
+      context: '<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg><span>GPU #0 · <b class="mono">68 °C</b> (Hotspot 76 °C)</span><span class="mono" style="margin-left:auto;color:#B993FF">VRAM: 10.2 GB</span>',
+      ttl: 12,
+      action: 'Limitar a 220W <kbd>Enter</kbd>'
+    },
+    {
+      category: "AUTORIZACIÓN REQUERIDA",
+      title: 'Pegar en el Bloc de notas',
+      desc: 'OrionXn solicita enviar atajo Ctrl+V a notepad.exe fuera de la lista blanca de escritura.',
+      context: '<svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Destino: <b>notepad.exe (PID 18244)</b></span><span class="mono" style="margin-left:auto;color:#FF8592">TTL: 60s</span>',
+      ttl: 60,
+      action: 'Aprobar <kbd>Enter</kbd>'
+    },
+    {
+      category: "VOZ · LIVE BRIDGE",
+      title: 'Sesión PCM 16/24k Reconectada',
+      desc: 'El gateway local ws://127.0.0.1:8765 recuperó la conexión con el motor de voz de Gemini Live.',
+      context: '<svg class="i" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg><span>Buffer local · <b class="mono">18 ms latencia</b></span><span class="mono" style="margin-left:auto;color:#3DD68C">Audio OK</span>',
+      ttl: 8,
+      action: 'Probar Audio <kbd>Enter</kbd>'
+    },
+    {
+      category: "NODO OCI · CÓDIGO",
+      title: 'Build de Rust Finalizado en OCI',
+      desc: 'El nodo remoto completó la compilación de 20 crates con cero warnings de clippy.',
+      context: '<svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg><span>Nodo OCI · <b>orion-worker-prod</b></span><span class="mono" style="margin-left:auto;color:#3DD68C">517 tests OK</span>',
+      ttl: 10,
+      action: 'Ver Resumen <kbd>Enter</kbd>'
+    }
+  ];
+
+  let ttlInterval = null;
+  let currentTtl = 12;
+  let totalTtl = 12;
+
+  function triggerToast(index) {
+    // Reset active button
+    for (let i = 0; i < 4; i++) {
+      const b = document.getElementById('btnNotif' + i);
+      if (b) b.classList.toggle('active', i === index);
+    }
+
+    const data = toastPresets[index];
+    const toast = document.getElementById('steamToast');
+    if (!toast) return;
+
+    toast.classList.remove('dismissing');
+    toast.style.display = 'flex';
+
+    document.getElementById('toastCategory').innerText = data.category;
+    document.getElementById('toastTitle').innerHTML = data.title;
+    document.getElementById('toastDesc').innerText = data.desc;
+    document.getElementById('toastContext').innerHTML = data.context;
+    document.getElementById('toastActionBtn').innerHTML = data.action;
+
+    currentTtl = data.ttl;
+    totalTtl = data.ttl;
+    startProgressBar();
+  }
+
+  function startProgressBar() {
+    if (ttlInterval) clearInterval(ttlInterval);
+    const bar = document.getElementById('ttlProgress');
+
+    ttlInterval = setInterval(() => {
+      currentTtl -= 0.5;
+      if (bar) bar.style.width = Math.max(0, (currentTtl / totalTtl) * 100) + '%';
+      if (currentTtl <= 0) {
+        clearInterval(ttlInterval);
+        dismissToast();
+      }
+    }, 500);
+  }
+
+  function dismissToast() {
+    const toast = document.getElementById('steamToast');
+    if (toast) {
+      toast.classList.add('dismissing');
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 200);
+    }
+    if (ttlInterval) clearInterval(ttlInterval);
+  }
+
+  startProgressBar();
+</script>
+
+</body>
+</html>

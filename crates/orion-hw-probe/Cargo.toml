@@ -1,0 +1,11 @@
+[package]
+name = "orion-hw-probe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+orion-protocol = { path = "../orion-protocol" }
+thiserror = "2.0"
+tracing = "0.1"
+
+[dev-dependencies]

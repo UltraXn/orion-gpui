@@ -1,0 +1,11 @@
+[package]
+name = "orion-hud-telemetry"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+gpui = "0.2.2"
+orion-protocol = { path = "../orion-protocol" }
+orion-config = { path = "../orion-config" }
+orion-theme = { path = "../orion-theme" }
+orion-state = { path = "../orion-state" }

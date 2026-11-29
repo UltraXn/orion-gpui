@@ -1,0 +1,16 @@
+[package]
+name = "orion-audio-in"
+version = "0.1.0"
+edition = "2024"
+description = "Microphone capture engine with cpal 0.18, 16kHz PCM downmix/resample, PTT gating, and waveform metering"
+
+[dependencies]
+cpal = "0.18"
+tokio = { version = "1.43", features = ["sync", "rt"] }
+thiserror = "2.0"
+tracing = "0.1"
+orion-audio-dsp = { path = "../orion-audio-dsp" }
+orion-protocol = { path = "../orion-protocol" }
+
+[dev-dependencies]
+tokio = { version = "1.43", features = ["full", "macros"] }

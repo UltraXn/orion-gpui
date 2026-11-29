@@ -1,0 +1,38 @@
+{
+  "brand": "OrionXn",
+  "tagline": "Tu asistente, en tu escritorio",
+  "brief": "OrionXn es el asistente personal de Nero: voz en tiempo real, un HUD de escritorio siempre abierto y control del sistema operativo con aprobación humana. La marca tiene que verse precisa, tranquila y técnica, leerse de reojo en un segundo monitor y funcionar a 16 px.",
+  "adjectives": ["preciso", "tranquilo", "vigilante", "personal", "técnico"],
+  "criteria": "Éxito: la X de OrionXn como signo propio, coherente con el octógono de chaflán del wordmark, reconocible a 16 px, en una tinta y sobre negro.",
+  "industry": "software",
+  "nav": ["HUD", "Voz", "Nodos"],
+  "brand_color": "#8C4AF0",
+  "tile_color": "#0A0A0A",
+  "greyscale": false,
+  "designer": "Claude (logo-design) para Nero",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "X entrelazada",
+      "symbol": "orionxn-symbol-light-bg.svg",
+      "lockup": "orionxn-lockup-horizontal-light.svg",
+      "symbol_on_tile": "orionxn-symbol.svg",
+      "symbol_on_dark": "orionxn-symbol.svg",
+      "lockup_on_dark": "orionxn-lockup-horizontal-dark.svg",
+      "stacked_on_dark": "orionxn-lockup-stacked-dark.svg",
+      "idea": "La X de OrionXn pasa por encima de la O en dos esquinas y por debajo en las otras dos; en el centro, la estrella.",
+      "rationale": [
+        "La X es el signo propio del nombre y el entrelazado lo vuelve una marca, no una letra",
+        "Octógono de chaflán y ángulos de 45° exactos: el mismo lenguaje que el wordmark",
+        "Plata y violeta: el cruce por arriba y por abajo se lee por contraste",
+        "Corte chico (X-estrella sola) para 16–48 px"
+      ]
+    }
+  ],
+  "recommendation": "X entrelazada en plata y violeta, con el wordmark de chaflán y el corte chico para favicon.",
+  "next_steps": [
+    "Usar el ícono de app y los íconos web en orion-app y la PWA móvil",
+    "Aplicar el lockup en la barra superior del HUD rediseñado",
+    "Búsqueda profesional de marca registrada antes de uso público"
+  ]
+}

@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/orion-protocol",
+    "crates/orion-config",
+    "crates/orion-theme",
+    "crates/orion-state",
+    "crates/orion-audio-dsp",
+    "crates/orion-audio-in",
+    "crates/orion-audio-out",
+    "crates/orion-hw-probe",
+    "crates/orion-net-ws",
+    "crates/orion-net-http",
+    "crates/orion-os-uia",
+    "crates/orion-os-actions",
+    "crates/orion-mcp-host",
+    "crates/orion-hud-waveform",
+    "crates/orion-hud-telemetry",
+    "crates/orion-hud-mood",
+    "crates/orion-hud-tools",
+    "crates/orion-hud-toast",
+    "crates/orion-e2e",
+    "crates/orion-app",
+]
+
+[workspace.dependencies]
+proptest = "1.6"

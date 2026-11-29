@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OrionXn · HUD Táctico & Sistema de Notificaciones</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #020202;
+  --cell: #0A0A0A;
+  --cell2: #161616;
+  --line: #2A2A2A;
+  --line2: #1C1A1F;
+  --fg: #ECECEE;
+  --mut: #8B8A90;
+  --dim: #55535A;
+  --v: #8C4AF0;
+  --vd: #6136A1;
+  --vbg: rgba(140,74,240,.10);
+  --ok: #3DD68C;
+  --warn: #F5A524;
+  --bad: #F04E5E;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.45 Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: "Geist Mono", monospace; font-variant-numeric: tabular-nums; }
+svg.i { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.app {
+  width: 100%;
+  max-width: 1440px;
+  min-height: 870px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: 52px 1fr 30px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+
+/* top bar */
+header { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.logo { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.logo-ico { width: 22px; height: 22px; flex-shrink: 0; }
+.logo-word { height: 18px; flex-shrink: 0; }
+.sep { width: 1px; height: 20px; background: var(--line); }
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--mut); }
+.badge .d { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(61,214,140,.15); }
+.badge.v { border-color: rgba(140,74,240,.45); color: #C9A8FF; background: var(--vbg); }
+.grow { flex: 1; }
+.seg { display: flex; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--cell); }
+.seg span { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 5px; color: var(--mut); font-size: 12.5px; cursor: pointer; transition: all .15s ease; }
+.seg .on { background: #161616; color: var(--fg); box-shadow: inset 0 0 0 1px #262626; font-weight: 500; }
+kbd { font: 500 10.5px "Geist Mono"; color: var(--mut); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; line-height: 15px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 7px; border: 1px solid var(--line); background: var(--cell); color: var(--fg); font: 500 12.5px Geist; cursor: pointer; transition: all .15s ease; }
+.btn:hover { background: #161616; border-color: #383838; }
+.btn.ghost { background: transparent; color: var(--mut); }
+.btn.ghost:hover { color: var(--fg); background: rgba(255,255,255,.03); }
+.btn.bad { color: #FF8592; border-color: rgba(240,78,94,.35); background: rgba(240,78,94,.06); }
+.btn.bad:hover { background: rgba(240,78,94,.12); }
+.btn.pri { background: var(--v); border-color: var(--v); color: #fff; box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 16px -6px rgba(140,74,240,.7); }
+.btn.pri:hover { background: #7C3AED; }
+
+/* grid */
+main { display: grid; grid-template-columns: 1fr 440px; min-height: 0; }
+.l { display: grid; grid-template-rows: 268px 196px 1fr; border-right: 1px solid var(--line); min-height: 0; }
+.cell { background: var(--cell); border-bottom: 1px solid var(--line); position: relative; min-height: 0; }
+.cell::before, .cell::after { content: ""; position: absolute; width: 5px; height: 5px; border-color: var(--dim); border-style: solid; z-index: 2; pointer-events: none; }
+.cell::before { top: -1px; left: -1px; border-width: 1px 0 0 1px; }
+.cell::after { bottom: -1px; right: -1px; border-width: 0 1px 1px 0; }
+.ch { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line2); }
+.ch h2 { font: 500 12.5px Geist; color: var(--fg); }
+.ch .m { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 11.5px; }
+.ch .ico { color: var(--mut); }
+
+/* voice */
+.wave { position: absolute; inset: 40px 0 34px; display: flex; align-items: center; gap: 3px; padding: 0 16px; }
+.wave i { flex: 1; border-radius: 2px; background: linear-gradient(180deg,#A877FF,#6E3BC4); }
+.wave i.h { background: #2B2433; }
+.vstate { position: absolute; left: 16px; bottom: 12px; display: flex; gap: 16px; font-size: 11.5px; color: var(--mut); }
+.vstate b { color: var(--fg); font-weight: 500; }
+
+/* telemetry */
+.tg { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; height: 96px; border-bottom: 1px solid var(--line2); }
+.t { padding: 12px 16px; border-right: 1px solid var(--line2); }
+.t:last-child { border-right: 0; }
+.t .k { display: flex; align-items: center; gap: 6px; color: var(--mut); font-size: 11.5px; }
+.t .n { font: 600 24px Geist; letter-spacing: -.02em; margin-top: 4px; }
+.t .n small { font: 400 12px Geist; color: var(--mut); margin-left: 3px; }
+.t .n.v { color: #B993FF; }
+.bar { height: 3px; border-radius: 2px; background: #161616; margin-top: 8px; position: relative; }
+.bar b { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--v); }
+.cap { position: absolute; right: 0; top: -3px; width: 1px; height: 9px; background: var(--fg); }
+.spark { position: relative; height: 58px; padding: 18px 16px 4px; }
+.spark .lab { position: absolute; left: 16px; top: 3px; font-size: 10.5px; color: var(--mut); }
+.spark .lab2 { position: absolute; right: 16px; top: 3px; font-size: 10.5px; color: var(--mut); }
+
+/* bottom-left: transcript + mood */
+.bl { display: grid; grid-template-columns: 1fr 300px; min-height: 0; border-bottom: 0; }
+.tr { padding: 4px 16px; border-right: 1px solid var(--line2); overflow: hidden; }
+.ln { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line2); }
+.ln .w { font-size: 11.5px; color: var(--mut); }
+.ln.o .w { color: #B993FF; }
+.ln p { color: #D4D3D8; }
+.ln.o p { color: var(--fg); }
+.md { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.md .nm { display: flex; align-items: center; gap: 10px; }
+.md .nm b { font: 600 18px Geist; }
+.md .ds { color: var(--mut); font-size: 12px; }
+.tr2 { display: grid; grid-template-columns: 70px 1fr 34px; align-items: center; gap: 8px; font-size: 11.5px; color: var(--mut); }
+.pb { display: grid; grid-template-columns: repeat(20,1fr); gap: 2px; }
+.pb i { height: 6px; background: #161616; border-radius: 1px; }
+.pb i.f { background: var(--v); }
+
+/* right */
+.r { display: flex; flex-direction: column; min-height: 0; position: relative; }
+.ap { margin: 14px; border: 1px solid rgba(140,74,240,.55); border-radius: 10px; background: #161616; box-shadow: 0 18px 40px -18px rgba(0,0,0,.9), 0 0 0 4px rgba(140,74,240,.06); }
+.ap .top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 0; }
+.ap h3 { font: 600 14.5px Geist; padding: 8px 14px 0; color: var(--fg); }
+.ap .why { color: var(--mut); font-size: 12.5px; padding: 4px 14px 0; }
+code { font: 500 11.5px "Geist Mono"; color: var(--fg); background: #161616; border: 1px solid #262626; border-radius: 4px; padding: 1px 5px; }
+.who { display: flex; align-items: center; gap: 8px; margin: 12px 14px 0; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 7px; background: #0A0A0A; font-size: 12px; color: var(--mut); }
+.who b { color: var(--fg); font-weight: 500; }
+.ttl { margin: 12px 14px 0; display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--mut); }
+.ttl .bar { flex: 1; margin: 0; background: #262626; }
+.acts { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px 14px; }
+.tabs { display: flex; gap: 18px; padding: 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); height: 40px; align-items: stretch; }
+.tabs span { display: flex; align-items: center; gap: 7px; color: var(--mut); font-size: 12.5px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.tabs .on { color: var(--fg); border-color: var(--v); }
+.tabs .c { font: 500 10.5px "Geist Mono"; color: var(--mut); background: #161616; border-radius: 4px; padding: 0 5px; }
+.feed { flex: 1; overflow: hidden; }
+.fr { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line2); }
+.fi { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; border: 1px solid var(--line2); background: #161616; color: var(--mut); }
+.fr b { font-weight: 500; }
+.fr .a { display: block; color: var(--mut); font-size: 11.5px; }
+.st { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 11px; color: var(--mut); }
+.chip { height: 19px; display: inline-flex; align-items: center; gap: 5px; padding: 0 6px; border-radius: 5px; font-size: 11px; border: 1px solid var(--line); }
+.chip.ok { color: var(--ok); border-color: rgba(61,214,140,.3); }
+.chip.w { color: #C9A8FF; border-color: rgba(140,74,240,.4); border-style: dashed; }
+.chip.x { color: #FF8592; border-color: rgba(240,78,94,.3); }
+.fr.blk b { color: var(--mut); text-decoration: line-through; text-decoration-color: var(--dim); }
+
+/* footer */
+footer { display: flex; align-items: center; gap: 18px; padding: 0 16px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--mut); background: var(--bg); }
+footer b { color: var(--fg); font-weight: 500; }
+footer .dry { color: var(--warn); }
+
+/* ==============================================================
+   SISTEMA DE NOTIFICACIONES PERSONALIZADAS (HUD TOAST / OVERLAY)
+   ============================================================== */
+.toast-dock {
+  position: absolute;
+  right: 18px;
+  bottom: 46px;
+  width: 380px;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  background: #161616;
+  border: 1px solid rgba(140, 74, 240, 0.65);
+  border-radius: 10px;
+  box-shadow: 0 24px 48px -12px rgba(0,0,0,.95), 0 0 0 1px rgba(140,74,240,.20), 0 0 20px -4px rgba(140,74,240,.35);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  animation: toastIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: transform .2s ease, opacity .2s ease;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast-item.dismissing {
+  opacity: 0;
+  transform: translateY(8px) scale(0.96);
+}
+
+.toast-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast-title {
+  font: 600 13.5px Geist;
+  color: var(--fg);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.toast-title small {
+  font: 400 11.5px Geist;
+  color: var(--mut);
+}
+
+.toast-msg {
+  color: #C8C7CE;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.toast-meta-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--line2);
+  border-radius: 6px;
+  background: #0A0A0A;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+.toast-meta-box b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.toast-ttl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--mut);
+}
+
+.toast-ttl .bar {
+  flex: 1;
+  margin: 0;
+  background: #262626;
+  height: 3px;
+}
+
+.toast-ttl .bar b {
+  transition: width 1s linear;
+}
+
+.toast-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--mut);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all .15s ease;
+}
+.toast-close-btn:hover { color: var(--fg); background: rgba(255,255,255,.06); }
+
+/* Responsive adapt */
+@media (max-width: 980px) {
+  .app { min-height: auto; }
+  main { grid-template-columns: 1fr; }
+  .l { border-right: none; }
+  .toast-dock { position: static; width: auto; margin: 12px 14px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOP BAR CON LOGO OFICIAL CHAFLÁN -->
+  <header>
+    <div class="logo" title="OrionXn Desktop HUD">
+      <!-- Icono de App Oficial con esquinas a 45° -->
+      <svg class="logo-ico" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#0A0A0A" stroke="#2A2A2A" stroke-width="6" d="M50,2 L206,2 L254,50 L254,206 L206,254 L50,254 L2,206 L2,50 Z"/>
+        <g transform="translate(128 128) scale(0.86) translate(-129 -128)">
+          <path fill="#8C4AF0" d="M40,56 L74,56 L118.4,100.4 L84.4,100.4 Z M184,56 L218,56 L173.6,100.4 L139.6,100.4 Z M139.6,155.6 L173.6,155.6 L218,200 L184,200 Z M84.4,155.6 L118.4,155.6 L74,200 L40,200 Z M114,113 L144,113 L144,143 L114,143 Z"/>
+        </g>
+      </svg>
+      <!-- Logotipo Vectorial Chaflán Oficial -->
+      <svg class="logo-word" viewBox="0 0 746 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path fill="#ECECEE" fill-rule="evenodd" d="M60,75 L100,75 L136,111 L136,161 L100,197 L60,197 L24,161 L24,111 Z M68.28,95 L91.72,95 L116,119.28 L116,152.72 L91.72,177 L68.28,177 L44,152.72 L44,119.28 Z M289,105 L325,105 L353,133 L353,169 L325,197 L289,197 L261,169 L261,133 Z M297.28,125 L316.72,125 L333,141.28 L333,160.72 L316.72,177 L297.28,177 L281,160.72 L281,141.28 Z"/>
+        <path fill="#ECECEE" d="M151,196 L151,106 L193,106 L213,126 L171,126 L171,196 Z M226,106 L246,106 L246,196 L226,196 Z M226,76 L246,76 L246,96 L226,96 Z M368,196 L368,106 L426,106 L456,136 L456,196 L436,196 L436,144.28 L417.72,126 L388,126 L388,196 Z M634,196 L634,106 L692,106 L722,136 L722,196 L702,196 L702,144.28 L683.72,126 L654,126 L654,196 Z"/>
+        <path fill="#8C4AF0" d="M471,76 L499,76 L538.76,115.76 L510.76,115.76 Z M591,76 L619,76 L579.24,115.76 L551.24,115.76 Z M551.24,156.24 L579.24,156.24 L619,196 L591,196 Z M510.76,156.24 L538.76,156.24 L499,196 L471,196 Z M534,125 L556,125 L556,147 L534,147 Z"/>
+      </svg>
+    </div>
+
+    <div class="sep"></div>
+    <span class="badge"><i class="d"></i>Conectado</span>
+    <span class="badge mono">ws://127.0.0.1:8765</span>
+
+    <div class="grow"></div>
+
+    <div class="seg">
+      <span class="on"><svg class="i" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>Escucha continua</span>
+      <span>Pulsar para hablar <kbd>Espacio</kbd></span>
+      <span><svg class="i" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M18.89 13.23A7 7 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/></svg>Silenciado</span>
+    </div>
+
+    <!-- Gatillador de Notificaciones de Prueba para Nero -->
+    <button class="btn ghost" onclick="cycleNotification()" title="Simular disparo de notificación personalizada">
+      <svg class="i" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Notificación</span>
+      <span class="chip ok" id="notifBadge" style="height:17px;padding:0 5px;font-size:10px;">1</span>
+    </button>
+
+    <button class="btn bad"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Interrumpir</button>
+    <button class="btn ghost"><svg class="i" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>Fenrir</button>
+    <button class="btn ghost"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>ES</button>
+  </header>
+
+  <!-- CUERPO PRINCIPAL DEL HUD -->
+  <main>
+    <section class="l">
+      <!-- 1. VOZ EN VIVO -->
+      <div class="cell">
+        <div class="ch">
+          <svg class="logo-ico" viewBox="0 0 256 256" style="width:14px;height:14px;margin-right:2px;" fill="none">
+            <path fill="#8C4AF0" d="M40,56 L74,56 L118.4,100.4 L84.4,100.4 Z M184,56 L218,56 L173.6,100.4 L139.6,100.4 Z M139.6,155.6 L173.6,155.6 L218,200 L184,200 Z M84.4,155.6 L118.4,155.6 L74,200 L40,200 Z M114,113 L144,113 L144,143 L114,143 Z"/>
+          </svg>
+          <h2>OrionXn está hablando</h2>
+          <div class="m mono"><span>micro 0 %</span><span>voz 62 %</span><span>24 kHz</span></div>
+        </div>
+        <div class="wave">
+          <i class="h" style="height:4%"></i><i class="h" style="height:9%"></i><i class="h" style="height:10%"></i><i class="h" style="height:7%"></i><i class="h" style="height:7%"></i><i class="h" style="height:10%"></i><i class="h" style="height:9%"></i><i class="h" style="height:4%"></i><i class="h" style="height:9%"></i><i class="h" style="height:10%"></i><i class="h" style="height:6%"></i><i class="h" style="height:7%"></i><i class="h" style="height:10%"></i><i class="h" style="height:9%"></i><i class="h" style="height:4%"></i><i class="h" style="height:9%"></i><i class="h" style="height:10%"></i><i class="h" style="height:6%"></i><i class="h" style="height:7%"></i><i class="h" style="height:10%"></i><i class="h" style="height:9%"></i><i class="h" style="height:4%"></i><i class="h" style="height:9%"></i><i class="h" style="height:10%"></i><i class="h" style="height:6%"></i><i class="h" style="height:7%"></i><i class="h" style="height:10%"></i><i class="h" style="height:8%"></i><i class="h" style="height:4%"></i><i class="h" style="height:9%"></i><i class="h" style="height:10%"></i><i class="h" style="height:6%"></i><i class="h" style="height:7%"></i><i class="h" style="height:10%"></i><i style="height:6%"></i><i style="height:9%"></i><i style="height:13%"></i><i style="height:12%"></i><i style="height:15%"></i><i style="height:16%"></i><i style="height:23%"></i><i style="height:21%"></i><i style="height:20%"></i><i style="height:23%"></i><i style="height:26%"></i><i style="height:33%"></i><i style="height:26%"></i><i style="height:27%"></i><i style="height:25%"></i><i style="height:39%"></i><i style="height:29%"></i><i style="height:40%"></i><i style="height:30%"></i><i style="height:35%"></i><i style="height:40%"></i><i style="height:44%"></i><i style="height:44%"></i><i style="height:34%"></i><i style="height:40%"></i><i style="height:37%"></i><i style="height:56%"></i><i style="height:34%"></i><i style="height:39%"></i><i style="height:38%"></i><i style="height:54%"></i><i style="height:48%"></i><i style="height:50%"></i><i style="height:40%"></i><i style="height:42%"></i><i style="height:55%"></i><i style="height:46%"></i><i style="height:55%"></i><i style="height:37%"></i><i style="height:47%"></i><i style="height:40%"></i><i style="height:61%"></i><i style="height:44%"></i><i style="height:40%"></i><i style="height:43%"></i><i style="height:51%"></i><i style="height:55%"></i><i style="height:44%"></i><i style="height:39%"></i><i style="height:38%"></i><i style="height:55%"></i><i style="height:34%"></i><i style="height:49%"></i><i style="height:34%"></i><i style="height:41%"></i><i style="height:41%"></i><i style="height:47%"></i><i style="height:40%"></i><i style="height:32%"></i><i style="height:36%"></i><i style="height:35%"></i><i style="height:44%"></i><i style="height:28%"></i><i style="height:28%"></i><i style="height:25%"></i><i style="height:36%"></i><i style="height:27%"></i><i style="height:30%"></i><i style="height:22%"></i><i style="height:23%"></i><i style="height:25%"></i><i style="height:22%"></i><i style="height:21%"></i><i style="height:15%"></i><i style="height:16%"></i><i style="height:12%"></i><i style="height:13%"></i><i style="height:9%"></i><i style="height:3%"></i><i style="height:3%"></i><i style="height:3%"></i><i style="height:3%"></i><i style="height:3%"></i><i style="height:3%"></i><i style="height:3%"></i><i style="height:3%"></i>
+        </div>
+        <div class="vstate"><span>Turno <b>OrionXn</b></span><span>Latencia <b class="mono">380 ms</b></span><span>Interrumpir <kbd>Esc</kbd></span></div>
+      </div>
+
+      <!-- 2. TELEMETRÍA HARDWARE (RTX 3080 Ti) -->
+      <div class="cell">
+        <div class="ch">
+          <svg class="i ico" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+          <h2>RTX 3080 Ti</h2>
+          <div class="m"><span class="chip ok">Dentro del tope</span><span class="mono">hace 2 s</span></div>
+        </div>
+        <div class="tg">
+          <div class="t"><div class="k">Potencia</div><div class="n v mono">171<small>/ 270 W</small></div><div class="bar"><b style="width:63%"></b><i class="cap"></i></div></div>
+          <div class="t"><div class="k">Temperatura</div><div class="n mono">67<small>°C</small></div><div class="bar"><b style="width:67%"></b></div></div>
+          <div class="t"><div class="k">Uso</div><div class="n mono">41<small>%</small></div><div class="bar"><b style="width:41%"></b></div></div>
+          <div class="t"><div class="k">VRAM</div><div class="n mono">4,8<small>/ 12 GB</small></div><div class="bar"><b style="width:39%"></b></div></div>
+        </div>
+        <div class="spark">
+          <span class="lab">Potencia · últimos 5 min</span><span class="lab2 mono">- - tope 270 W</span>
+          <svg viewBox="0 0 950 36" preserveAspectRatio="none" width="100%" height="36">
+            <defs>
+              <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#8C4AF0" stop-opacity=".35"/>
+                <stop offset="1" stop-color="#8C4AF0" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <line x1="0" y1="1" x2="950" y2="1" stroke="#55535A" stroke-dasharray="2 4"/>
+            <path d="M0 30 L60 28 120 31 180 26 240 29 300 22 360 24 420 18 480 23 540 20 600 25 660 21 720 17 780 22 840 19 950 20 L950 46 L0 46Z" fill="url(#g)"/>
+            <polyline fill="none" stroke="#8C4AF0" stroke-width="1.5" points="0,30 60,28 120,31 180,26 240,29 300,22 360,24 420,18 480,23 540,20 600,25 660,21 720,17 780,22 840,19 950,20"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 3. TRANSCRIPT + ESTADO EMOCIONAL (MOOD) -->
+      <div class="cell bl">
+        <div class="tr">
+          <div class="ln"><span class="w">Tú</span><p>OrionXn, copia el resumen del build y pégalo en el Bloc de notas.</p></div>
+          <div class="ln o"><span class="w">OrionXn</span><p>Listo, tengo el resumen. Para pegarlo necesito tu aprobación: el Bloc de notas no está en la lista de escritura.</p></div>
+          <div class="ln"><span class="w">Tú</span><p>¿Cuánto está consumiendo la GPU?</p></div>
+          <div class="ln o"><span class="w">OrionXn</span><p>171 W de 270. Estás holgado.</p></div>
+        </div>
+        <div class="md">
+          <div class="nm">
+            <svg class="i" viewBox="0 0 24 24" style="color:#B993FF"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <b>Enfocado</b>
+            <span class="chip" style="margin-left:auto">Modo ingeniero</span>
+          </div>
+          <div class="ds">Respuestas cortas y técnicas; menos bromas.</div>
+          <div class="tr2"><span>Energía</span><span class="pb"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="mono">85</span></div>
+          <div class="tr2"><span>Paciencia</span><span class="pb"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span><span class="mono">90</span></div>
+          <div class="tr2"><span>Sarcasmo</span><span class="pb"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mono">35</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA: APROBACIONES & HERRAMIENTAS -->
+    <aside class="r">
+      <!-- Tarjeta de Aprobación Crítica -->
+      <div class="ap">
+        <div class="top">
+          <span class="badge v"><svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>Requiere tu aprobación</span>
+          <span class="grow"></span>
+          <span class="mono" style="font-size:11px;color:var(--mut)">1 de 1</span>
+        </div>
+        <h3>Pegar en el Bloc de notas</h3>
+        <p class="why">Atajo <code>Ctrl+V</code> en una app fuera de la lista de escritura permitida.</p>
+        <div class="who">
+          <svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          <b>Sin título: Bloc de notas</b>
+          <span class="mono" style="margin-left:auto">notepad.exe · 18244</span>
+        </div>
+        <div class="ttl">
+          <span class="mono">42 s</span>
+          <div class="bar"><b style="width:70%"></b></div>
+          <span>vence y se deniega</span>
+        </div>
+        <div class="acts">
+          <button class="btn">Denegar <kbd>Esc</kbd></button>
+          <button class="btn pri">Aprobar <kbd style="color:#E9DDFF;border-color:rgba(255,255,255,.35)">Enter</kbd></button>
+        </div>
+      </div>
+
+      <!-- Pestañas de Feed -->
+      <div class="tabs">
+        <span class="on">Herramientas <span class="c">128</span></span>
+        <span>Transcripción</span>
+        <span>Automatización <span class="c">1</span></span>
+      </div>
+
+      <!-- Feed de Eventos -->
+      <div class="feed">
+        <div class="fr"><span class="fi" style="color:#C9A8FF"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></span><span><b>os_send_hotkey</b><span class="a mono">Ctrl+V → notepad.exe</span></span><span class="st"><span class="chip w">Esperando</span></span></div>
+        <div class="fr"><span class="fi"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></span><span><b>os_focus_window</b><span class="a mono">"Sin título: Bloc de notas"</span></span><span class="st"><span class="chip ok">Ejecutado</span><span class="mono">04:31 · 41 ms</span></span></div>
+        <div class="fr"><span class="fi"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/></svg></span><span><b>sirius_extract_page</b><span class="a mono">docs.rs/gpui/0.2.2</span></span><span class="st"><span class="chip ok">Ejecutado</span><span class="mono">04:30 · 1,2 s</span></span></div>
+        <div class="fr blk"><span class="fi" style="color:#FF8592"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg></span><span><b>os_send_hotkey</b><span class="a mono">Ctrl+C → KeePass.exe</span></span><span class="st"><span class="chip x">Bloqueado</span><span class="mono">04:29 · política</span></span></div>
+        <div class="fr"><span class="fi"><svg class="i" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><span><b>node_status</b><span class="a mono">5 de 7 nodos en línea</span></span><span class="st"><span class="chip ok">Ejecutado</span><span class="mono">04:28 · 88 ms</span></span></div>
+      </div>
+
+      <!-- DOCK FLOTANTE DE NOTIFICACIONES PERSONALIZADAS ESTILO HUD -->
+      <div class="toast-dock" id="toastDock">
+        <div class="toast-item" id="activeToast">
+          <div class="toast-head">
+            <span class="badge v" id="toastBadge">
+              <svg class="i" viewBox="0 0 24 24" style="width:12px;height:12px"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span id="toastBadgeText">Telemetría · Alerta GPU</span>
+            </span>
+            <span class="grow"></span>
+            <span class="mono" style="font-size:11px;color:var(--mut)" id="toastTime">ahora</span>
+            <button class="toast-close-btn" onclick="dismissToast()" title="Cerrar notificación">✕</button>
+          </div>
+
+          <div class="toast-title" id="toastHeading">
+            Pico de Potencia: 262 W <small>/ 270 W cap</small>
+          </div>
+          <div class="toast-msg" id="toastBody">
+            Inferencia continua en RTX 3080 Ti con ráfagas concurrentes. Margen restante con la PSU: 8 W.
+          </div>
+
+          <div class="toast-meta-box" id="toastMeta">
+            <svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+            <span>GPU #0 · <b class="mono">68 °C</b> (Hotspot 76 °C)</span>
+            <span class="mono" style="margin-left:auto;color:#B993FF">VRAM: 10.2 GB</span>
+          </div>
+
+          <div class="toast-ttl">
+            <span class="mono" id="toastTtlSec">10 s</span>
+            <div class="bar"><b id="toastBarFill" style="width:100%"></b></div>
+            <span>autocierre</span>
+          </div>
+
+          <div class="acts" style="padding:0;margin-top:2px;">
+            <button class="btn" onclick="dismissToast()">Ignorar <kbd>Esc</kbd></button>
+            <button class="btn pri" id="toastActionBtn" onclick="actionToast()">Limitar a 220W <kbd>Enter</kbd></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- FOOTER INFORMATIVO -->
+  <footer>
+    <span>Sesión <b class="mono">2 h 14 min</b></span>
+    <span>Herramientas hoy <b class="mono">128</b></span>
+    <span>Bloqueadas <b class="mono">3</b></span>
+    <span>Nodos <b class="mono">5/7</b></span>
+    <span class="grow"></span>
+    <span class="dry">● Control del SO en modo simulación (dry-run)</span>
+    <span class="mono">v0.5 · Rigel</span>
+  </footer>
+</div>
+
+<script>
+  // Muestrario de Notificaciones Personalizadas para Nero
+  const notifications = [
+    {
+      badge: "Telemetría · Alerta GPU",
+      badgeClass: "v",
+      icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      title: 'Pico de Potencia: 262 W <small>/ 270 W cap</small>',
+      body: 'Inferencia continua en RTX 3080 Ti con ráfagas concurrentes. Margen restante con la PSU: 8 W.',
+      meta: 'GPU #0 · <b class="mono">68 °C</b> (Hotspot 76 °C)',
+      metaSub: 'VRAM: 10.2 GB',
+      ttl: 12,
+      actionText: 'Limitar a 220W <kbd>Enter</kbd>'
+    },
+    {
+      badge: "Voz · Gemini Live Bridge",
+      badgeClass: "badge",
+      icon: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+      title: 'Sesión PCM 16/24k Reestablecida',
+      body: 'Reconexión automática exitosa con voice_gateway.py tras fluctuación de red local.',
+      meta: 'Buffer local · <b class="mono">18 ms latencia</b>',
+      metaSub: 'Audio In/Out OK',
+      ttl: 8,
+      actionText: 'Probar Micrófono <kbd>Enter</kbd>'
+    },
+    {
+      badge: "Seguridad · Gate Fail-Closed",
+      badgeClass: "badge",
+      icon: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+      title: 'Intento de Acceso Bloqueado',
+      body: 'KeePass.exe no pertenece a la lista de procesos autorizados. Política denegada por defecto.',
+      meta: 'Proceso · <b class="mono">KeePass.exe (PID 9120)</b>',
+      metaSub: 'R8-5 Audit',
+      ttl: 15,
+      actionText: 'Ver Auditoría <kbd>Enter</kbd>'
+    }
+  ];
+
+  let currentNotifIndex = 0;
+  let ttlTimer = null;
+  let remainingTtl = 12;
+  let initialTtl = 12;
+
+  function renderNotification(idx) {
+    const data = notifications[idx];
+    const toast = document.getElementById('activeToast');
+    if (!toast) return;
+
+    toast.classList.remove('dismissing');
+    document.getElementById('toastBadgeText').innerText = data.badge;
+    document.getElementById('toastHeading').innerHTML = data.title;
+    document.getElementById('toastBody').innerText = data.body;
+    document.getElementById('toastMeta').innerHTML = `
+      <svg class="i" viewBox="0 0 24 24" style="width:13px;height:13px">${data.icon}</svg>
+      <span>${data.meta}</span>
+      <span class="mono" style="margin-left:auto;color:#B993FF">${data.metaSub}</span>
+    `;
+    document.getElementById('toastActionBtn').innerHTML = data.actionText;
+
+    initialTtl = data.ttl;
+    remainingTtl = data.ttl;
+    startTtl();
+  }
+
+  function startTtl() {
+    if (ttlTimer) clearInterval(ttlTimer);
+    const secEl = document.getElementById('toastTtlSec');
+    const fillEl = document.getElementById('toastBarFill');
+
+    ttlTimer = setInterval(() => {
+      remainingTtl -= 1;
+      if (secEl) secEl.innerText = remainingTtl + ' s';
+      if (fillEl) fillEl.style.width = Math.max(0, (remainingTtl / initialTtl) * 100) + '%';
+
+      if (remainingTtl <= 0) {
+        clearInterval(ttlTimer);
+        dismissToast();
+      }
+    }, 1000);
+  }
+
+  function dismissToast() {
+    const toast = document.getElementById('activeToast');
+    if (toast) {
+      toast.classList.add('dismissing');
+      setTimeout(() => {
+        toast.style.display = 'none';
+        const b = document.getElementById('notifBadge');
+        if (b) b.innerText = '0';
+      }, 200);
+    }
+    if (ttlTimer) clearInterval(ttlTimer);
+  }
+
+  function cycleNotification() {
+    const toast = document.getElementById('activeToast');
+    if (toast) toast.style.display = 'flex';
+    currentNotifIndex = (currentNotifIndex + 1) % notifications.length;
+    renderNotification(currentNotifIndex);
+    const b = document.getElementById('notifBadge');
+    if (b) b.innerText = '1';
+  }
+
+  function actionToast() {
+    dismissToast();
+  }
+
+  // Iniciar timer
+  startTtl();
+</script>
+
+</body>
+</html>

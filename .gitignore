@@ -1,0 +1,7 @@
+/target/
+target-*/
+.env
+.env.*
+!.env.example
+Cargo.lock
+!docs/brand/kit/pinwheel/favicon-*.png

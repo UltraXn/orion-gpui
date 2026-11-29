@@ -1,0 +1,10 @@
+[package]
+name = "orion-audio-dsp"
+version = "0.1.0"
+edition = "2024"
+description = "Pure-Rust zero-allocation audio DSP primitives for Orion GPUI full-duplex voice"
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true

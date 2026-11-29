@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>OrionXn: icono de app</title>
+  <path fill="#0A0A0A" stroke="#2A2A2A" stroke-width="4" d="M50,2 L206,2 L254,50 L254,206 L206,254 L50,254 L2,206 L2,50 Z"/>
+  <g transform="translate(128 128) scale(0.86) translate(-129 -128)">
+    <path fill="#8C4AF0" d="M40,56 L74,56 L118.4,100.4 L84.4,100.4 Z M184,56 L218,56 L173.6,100.4 L139.6,100.4 Z M139.6,155.6 L173.6,155.6 L218,200 L184,200 Z M84.4,155.6 L118.4,155.6 L74,200 L40,200 Z M114,113 L144,113 L144,143 L114,143 Z"/>
+  </g>
+</svg>

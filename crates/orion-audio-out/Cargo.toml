@@ -1,0 +1,10 @@
+[package]
+name = "orion-audio-out"
+version = "0.1.0"
+edition = "2024"
+description = "Low-latency PC speaker playback engine with instant barge-in flush for Orion GPUI"
+
+[dependencies]
+cpal = "0.18"
+orion-audio-dsp = { path = "../orion-audio-dsp" }
+parking_lot = "0.12"
