@@ -1394,8 +1394,7 @@ impl Render for OrionHudApp {
                                         cx.notify();
                                     });
                                 });
-                            let now_secs =
-                                chrono::Utc::now().timestamp_millis() as f64 / 1000.0;
+                            let now_secs = chrono::Utc::now().timestamp_millis() as f64 / 1000.0;
                             col = col.child(render_approval_card(
                                 pending,
                                 1,

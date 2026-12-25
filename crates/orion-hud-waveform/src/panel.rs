@@ -577,86 +577,81 @@ impl Render for WaveformPanel {
             )
             // Mirrored waveform strip canvas (.wave)
             .child(
-                div()
-                    .flex_1()
-                    .w_full()
-                    .px(px(16.0))
-                    .py(px(10.0))
-                    .child(
-                        canvas(
-                            |_bounds, _window, _cx| {},
-                            move |bounds, _, window, _cx| {
-                                let layout_bounds = LayoutBounds::new(
-                                    f32::from(bounds.origin.x),
-                                    f32::from(bounds.origin.y),
-                                    f32::from(bounds.size.width),
-                                    f32::from(bounds.size.height),
-                                );
-                                if !layout_bounds.is_valid() {
-                                    return;
+                div().flex_1().w_full().px(px(16.0)).py(px(10.0)).child(
+                    canvas(
+                        |_bounds, _window, _cx| {},
+                        move |bounds, _, window, _cx| {
+                            let layout_bounds = LayoutBounds::new(
+                                f32::from(bounds.origin.x),
+                                f32::from(bounds.origin.y),
+                                f32::from(bounds.size.width),
+                                f32::from(bounds.size.height),
+                            );
+                            if !layout_bounds.is_valid() {
+                                return;
+                            }
+
+                            let mut bufs = render_buffers.borrow_mut();
+                            let WaveformRenderBuffers {
+                                ref mut resampled,
+                                ref mut strip_rects,
+                            } = *bufs;
+
+                            let source: &[f32] = match state {
+                                AudioVisualState::OrionSpeaking => &snapshot.output_smoothed,
+                                AudioVisualState::UserSpeaking => &snapshot.mic_smoothed,
+                                AudioVisualState::BargeIn | AudioVisualState::Silence => {
+                                    &snapshot.output_smoothed
                                 }
+                            };
 
-                                let mut bufs = render_buffers.borrow_mut();
-                                let WaveformRenderBuffers {
-                                    ref mut resampled,
-                                    ref mut strip_rects,
-                                } = *bufs;
+                            WaveformGeometry::resample_bars_into(
+                                source,
+                                STRIP_BAR_COUNT,
+                                resampled,
+                            );
 
-                                let source: &[f32] = match state {
-                                    AudioVisualState::OrionSpeaking => &snapshot.output_smoothed,
-                                    AudioVisualState::UserSpeaking => &snapshot.mic_smoothed,
-                                    AudioVisualState::BargeIn | AudioVisualState::Silence => {
-                                        &snapshot.output_smoothed
-                                    }
+                            WaveformGeometry::compute_mirrored_strip_rects_into(
+                                layout_bounds,
+                                resampled,
+                                3.0,
+                                2.0,
+                                strip_rects,
+                            );
+
+                            let active_gradient = linear_gradient(
+                                180.0,
+                                linear_color_stop(violet, 0.0),
+                                linear_color_stop(violet_deep, 1.0),
+                            );
+
+                            for bar in strip_rects.iter() {
+                                let bar_bounds = Bounds {
+                                    origin: point(px(bar.x), px(bar.y)),
+                                    size: size(px(bar.width), px(bar.height)),
                                 };
 
-                                WaveformGeometry::resample_bars_into(
-                                    source,
-                                    STRIP_BAR_COUNT,
-                                    resampled,
-                                );
-
-                                WaveformGeometry::compute_mirrored_strip_rects_into(
-                                    layout_bounds,
-                                    resampled,
-                                    3.0,
-                                    2.0,
-                                    strip_rects,
-                                );
-
-                                let active_gradient = linear_gradient(
-                                    180.0,
-                                    linear_color_stop(violet, 0.0),
-                                    linear_color_stop(violet_deep, 1.0),
-                                );
-
-                                for bar in strip_rects.iter() {
-                                    let bar_bounds = Bounds {
-                                        origin: point(px(bar.x), px(bar.y)),
-                                        size: size(px(bar.width), px(bar.height)),
+                                let bg: gpui::Background =
+                                    match waveform_bar_tone(state, bar.amplitude) {
+                                        WaveformBarTone::ActiveViolet => active_gradient,
+                                        WaveformBarTone::UserMuted => muted_bar.into(),
+                                        WaveformBarTone::QuietMuted => quiet_bar.into(),
+                                        WaveformBarTone::InterruptedBad => bad.into(),
                                     };
 
-                                    let bg: gpui::Background =
-                                        match waveform_bar_tone(state, bar.amplitude) {
-                                            WaveformBarTone::ActiveViolet => active_gradient,
-                                            WaveformBarTone::UserMuted => muted_bar.into(),
-                                            WaveformBarTone::QuietMuted => quiet_bar.into(),
-                                            WaveformBarTone::InterruptedBad => bad.into(),
-                                        };
-
-                                    window.paint_quad(quad(
-                                        bar_bounds,
-                                        px(bar.corner_radius),
-                                        bg,
-                                        px(0.0),
-                                        line_soft,
-                                        Default::default(),
-                                    ));
-                                }
-                            },
-                        )
-                        .size_full(),
-                    ),
+                                window.paint_quad(quad(
+                                    bar_bounds,
+                                    px(bar.corner_radius),
+                                    bg,
+                                    px(0.0),
+                                    line_soft,
+                                    Default::default(),
+                                ));
+                            }
+                        },
+                    )
+                    .size_full(),
+                ),
             )
             // Bottom voice status bar (.vstate): Turno + optional Latency + Interrumpir [Esc]
             .child(

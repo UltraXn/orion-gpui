@@ -332,24 +332,26 @@ pub fn render_control_bar(
                 .child(i18n.t(I18nKey::InterruptButton)),
         )
         // Ghost voice pill (voice name only)
-        .when(!compact, |bar| bar.child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap(px(7.0))
-                .h(px(30.0))
-                .px(px(11.0))
-                .rounded(px(7.0))
-                .border_1()
-                .border_color(theme.line())
-                .font_family(font_ui)
-                .font_weight(FontWeight::MEDIUM)
-                .text_size(px(12.5))
-                .text_color(theme.muted())
-                .child(render_icon(HudIcon::AudioLines, 14.0, theme.muted()))
-                .child(voice_display.to_string()),
-        ))
+        .when(!compact, |bar| {
+            bar.child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(7.0))
+                    .h(px(30.0))
+                    .px(px(11.0))
+                    .rounded(px(7.0))
+                    .border_1()
+                    .border_color(theme.line())
+                    .font_family(font_ui)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_size(px(12.5))
+                    .text_color(theme.muted())
+                    .child(render_icon(HudIcon::AudioLines, 14.0, theme.muted()))
+                    .child(voice_display.to_string()),
+            )
+        })
         // Ghost locale toggle button
         .child(
             div()

@@ -542,7 +542,11 @@ fn render_section_audio(props: &SettingsPanelProps<'_>, cx: &mut Context<OrionHu
                 .text_size(px(11.5))
                 .text_color(theme.muted())
                 .child(i18n.t(I18nKey::MicDeviceLabel))
-                .child(env_badge(cfg.is_env_overridden("audio_device"), i18n, theme)),
+                .child(env_badge(
+                    cfg.is_env_overridden("audio_device"),
+                    i18n,
+                    theme,
+                )),
         )
         .child(in_row)
         .child(
@@ -600,13 +604,11 @@ fn render_section_audio(props: &SettingsPanelProps<'_>, cx: &mut Context<OrionHu
                                 .text_color(theme.fg())
                                 .child(format!("{gain_pct}%")),
                         )
-                        .child(
-                            pill_button("settings-gain-up", "+", false, theme).on_click(
-                                cx.listener(|app, _: &ClickEvent, _, cx| {
-                                    app.adjust_mic_gain(0.10, cx);
-                                }),
-                            ),
-                        ),
+                        .child(pill_button("settings-gain-up", "+", false, theme).on_click(
+                            cx.listener(|app, _: &ClickEvent, _, cx| {
+                                app.adjust_mic_gain(0.10, cx);
+                            }),
+                        )),
                 ),
         )
         // Speaker Volume stepper
@@ -652,13 +654,11 @@ fn render_section_audio(props: &SettingsPanelProps<'_>, cx: &mut Context<OrionHu
                                 .text_color(theme.fg())
                                 .child(format!("{vol_pct}%")),
                         )
-                        .child(
-                            pill_button("settings-vol-up", "+", false, theme).on_click(
-                                cx.listener(|app, _: &ClickEvent, _, cx| {
-                                    app.adjust_speaker_volume(0.10, cx);
-                                }),
-                            ),
-                        ),
+                        .child(pill_button("settings-vol-up", "+", false, theme).on_click(
+                            cx.listener(|app, _: &ClickEvent, _, cx| {
+                                app.adjust_speaker_volume(0.10, cx);
+                            }),
+                        )),
                 ),
         )
         // Echo ducking toggle
@@ -677,7 +677,11 @@ fn render_section_audio(props: &SettingsPanelProps<'_>, cx: &mut Context<OrionHu
                         .text_size(px(12.0))
                         .text_color(theme.fg())
                         .child(i18n.t(I18nKey::SettingsEchoDucking))
-                        .child(env_badge(cfg.is_env_overridden("echo_ducking"), i18n, theme)),
+                        .child(env_badge(
+                            cfg.is_env_overridden("echo_ducking"),
+                            i18n,
+                            theme,
+                        )),
                 )
                 .child(
                     pill_button(

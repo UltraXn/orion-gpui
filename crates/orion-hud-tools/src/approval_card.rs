@@ -428,11 +428,7 @@ pub fn render_approval_card(
                                 .left_0()
                                 .w(relative(model.ttl_ratio))
                                 .rounded(px(2.0))
-                                .bg(if expired {
-                                    theme.bad()
-                                } else {
-                                    theme.accent()
-                                }),
+                                .bg(if expired { theme.bad() } else { theme.accent() }),
                         ),
                 )
                 .child(

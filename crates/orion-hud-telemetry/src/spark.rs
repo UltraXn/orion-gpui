@@ -104,8 +104,8 @@ pub fn render_power_sparkline(
 
                         // 1. Dashed horizontal PSU cap line
                         let cap_y = sparkline_cap_line_y(oy, bh, cap);
-                        let mut cap_line = PathBuilder::stroke(px(1.0))
-                            .dash_array(&[px(2.0), px(4.0)]);
+                        let mut cap_line =
+                            PathBuilder::stroke(px(1.0)).dash_array(&[px(2.0), px(4.0)]);
                         cap_line.move_to(point(px(ox), px(cap_y)));
                         cap_line.line_to(point(px(ox + bw), px(cap_y)));
                         if let Ok(path) = cap_line.build() {
