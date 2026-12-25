@@ -16,17 +16,11 @@ permissions:
 jobs:
   rust-ci:
     name: Rust Check & Clippy
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      - name: Install Linux audio/UI build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config libasound2-dev libxcb1-dev libxkbcommon-dev libwayland-dev libvulkan-dev libssl-dev
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
