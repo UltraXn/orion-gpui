@@ -31,7 +31,7 @@ jobs:
         uses: swatinem/rust-cache@v2
 
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: cargo fmt --all -- --check --config newline_style=Native
 
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
